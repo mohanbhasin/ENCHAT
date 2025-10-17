@@ -1,0 +1,16 @@
+# Go build
+/app
+*.exe
+*.out
+
+# Dependency / build
+/vendor
+bin/
+dist/
+
+# Database
+*.db
+
+# System
+.DS_Store
+Thumbs.db

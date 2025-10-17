@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login - ENCHAT</title>
+  
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Custom Brutalist Shadow -->
+  <style>
+    body {
+      background: #1E1E1E;
+      font-family: 'Space Grotesk', sans-serif;
+      color: #1A1A1A;
+      position: relative;
+      overflow-x: hidden;
+    }
+    
+    /* Minimal abstract background patterns */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.05;
+      z-index: -1;
+      background: 
+        linear-gradient(90deg, transparent 95%, #4A90E2 95%) 0 0/50px 50px,
+        linear-gradient(0deg, transparent 95%, #FFEFFF 95%) 0 0/50px 50px;
+      animation: patternMove 80s linear infinite;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.03;
+      z-index: -1;
+      background: 
+        repeating-linear-gradient(45deg, #4A90E2 0, #4A90E2 1px, transparent 1px, transparent 20px) 0 0,
+        repeating-linear-gradient(-45deg, #FFEFFF 0, #FFEFFF 1px, transparent 1px, transparent 20px) 0 0;
+    }
+
+    @keyframes patternMove {
+      from { background-position: 0 0, 0 0; }
+      to { background-position: 1000px 0, 0 1000px; }
+    }
+
+    .brutal-shadow {
+      box-shadow: 8px 8px 0px rgba(0, 0, 0, 0.2);
+      transform: translateY(0);
+      transition: all 0.2s ease;
+    }
+    .brutal-shadow:hover {
+      transform: translateY(-2px);
+      box-shadow: 10px 10px 0px rgba(0, 0, 0, 0.25);
+    }
+    @keyframes fadeIn {
+      from { 
+        opacity: 0; 
+        transform: translateY(20px); 
+      }
+      to { 
+        opacity: 1; 
+        transform: translateY(0); 
+      }
+    }
+    .fade-in {
+      animation: fadeIn 0.5s ease forwards;
+    }
+    /* Gradient backgrounds */
+    .gradient-bg {
+      background: linear-gradient(135deg, #FFEFFF 0%, #4A90E2 100%);
+    }
+    .accent-gradient {
+      background: linear-gradient(135deg, #4A90E2 0%, #FFEFFF 100%);
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen px-4">
+
+  <div class="w-full max-w-md bg-[#FFEFFF] p-8 border-4 border-black brutal-shadow fade-in">
+    <h1 class="text-3xl font-bold text-center text-black mb-8 underline underline-offset-4">
+      LOGIN TO ENCHAT
+    </h1>
+
+    <form id="loginForm" class="space-y-6">
+      <div>
+        <label class="block mb-2 font-semibold text-black">Username</label>
+        <input 
+          type="text" 
+          name="username"
+          placeholder="mohan_bhasin" 
+          class="w-full px-4 py-3 border-4 border-black bg-white brutal-shadow placeholder-gray-600 text-black focus:outline-none"
+          required
+        />
+      </div>
+
+      <div>
+        <label class="block mb-2 font-semibold text-black">Password</label>
+        <input 
+          type="password"
+          name="password" 
+          placeholder="••••••••" 
+          class="w-full px-4 py-3 border-4 border-black bg-white brutal-shadow placeholder-gray-600 text-black focus:outline-none"
+          required
+        />
+      </div>
+
+      <div id="errorMessage" class="hidden p-4 bg-red-500 text-white border-4 border-black brutal-shadow text-center font-semibold"></div>
+
+      <button 
+        type="submit" 
+        class="w-full py-3 bg-[#4A90E2] text-white border-4 border-black brutal-shadow hover:bg-[#5A99E1] font-bold transition-all"
+      >
+        LET ME IN
+      </button>
+    </form>
+
+    <p class="text-center mt-6 text-black">
+      Don't have an account? 
+      <a href="register.html" class="text-[#1E1E1E] font-bold hover:underline underline-offset-4 transition-all">
+        Register here
+      </a>
+    </p>
+  </div>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const errorDiv = document.getElementById('errorMessage');
+      errorDiv.classList.add('hidden');
+
+      const formData = new FormData(e.target);
+
+      try {
+        const response = await fetch('http://localhost:5050/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            username: formData.get('username'),
+            password: formData.get('password')
+          })
+        });
+
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.error || 'Login failed');
+        }
+
+        // Store user data in localStorage
+        localStorage.setItem('user', JSON.stringify(data.user));
+        
+        // Redirect to chat page
+        window.location.href = 'chat.html';
+
+      } catch (error) {
+        errorDiv.textContent = error.message;
+        errorDiv.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Chat - ENCHAT</title>
+  
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Custom Brutalist Shadow -->
+  <style>
+    body {
+      background: #1E1E1E;
+      font-family: 'Space Grotesk', sans-serif;
+      color: #1A1A1A;
+      position: relative;
+      overflow-x: hidden;
+    }
+    
+    /* Minimal abstract background patterns */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.05;
+      z-index: -1;
+      background: 
+        linear-gradient(90deg, transparent 95%, #4A90E2 95%) 0 0/50px 50px,
+        linear-gradient(0deg, transparent 95%, #FFEFFF 95%) 0 0/50px 50px;
+      animation: patternMove 80s linear infinite;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.03;
+      z-index: -1;
+      background: 
+        repeating-linear-gradient(45deg, #4A90E2 0, #4A90E2 1px, transparent 1px, transparent 20px) 0 0,
+        repeating-linear-gradient(-45deg, #FFEFFF 0, #FFEFFF 1px, transparent 1px, transparent 20px) 0 0;
+    }
+
+    @keyframes patternMove {
+      from { background-position: 0 0, 0 0; }
+      to { background-position: 1000px 0, 0 1000px; }
+    }
+
+    .brutal-shadow {
+      box-shadow: 8px 8px 0px rgba(0, 0, 0, 0.2);
+      transform: translateY(0);
+      transition: all 0.2s ease;
+    }
+    .brutal-shadow:hover {
+      transform: translateY(-2px);
+      box-shadow: 10px 10px 0px rgba(0, 0, 0, 0.25);
+    }
+    .messages-container {
+      height: calc(100vh - 220px);
+      background: #FFEFFF;
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+    }
+    .message {
+      max-width: 70%;
+      word-wrap: break-word;
+      padding: 15px 20px;
+      margin: 15px 0;
+      border: 3px solid #000;
+      border-radius: 15px;
+      position: relative;
+      animation: fadeIn 0.3s ease;
+      transform-origin: bottom;
+    }
+    .sent-message {
+      background: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);
+      color: #FFFFFF;
+      margin-left: auto;
+      font-weight: 600;
+      border-bottom-right-radius: 4px;
+      box-shadow: -4px 4px 0px rgba(0, 0, 0, 0.15);
+    }
+    .received-message {
+      background: linear-gradient(135deg, #FFFFFF 0%, #ffffff3d 100%);
+      color: #1A1A1A;
+      margin-right: auto;
+      font-weight: 600;
+      border-bottom-left-radius: 4px;
+      box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.15);
+    }
+    .message-time {
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-top: 6px;
+      opacity: 0.8;
+    }
+    .message-content {
+      line-height: 1.5;
+    }
+    @keyframes fadeIn {
+      from { 
+        opacity: 0; 
+        transform: translateY(20px) scale(0.95); 
+      }
+      to { 
+        opacity: 1; 
+        transform: translateY(0) scale(1); 
+      }
+    }
+    /* Style message container for better spacing */
+    #messagesList {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    /* Message with file attachment */
+    .message-with-file {
+      margin-top: 8px;
+      padding: 8px;
+      background: white;
+      border: 3px solid #000;
+      box-shadow: 3px 3px 0px #000;
+    }
+    
+    /* Image preview in messages */
+    .message img {
+      max-width: 200px;
+      border: 3px solid #000;
+      margin-top: 8px;
+      box-shadow: 3px 3px 0px #000;
+    }
+    
+    /* File link styling */
+    .message a {
+      color: #1E1E1E;
+      text-decoration: underline;
+      font-weight: bold;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFEFFF;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4A90E2;
+      border: 2px solid #000;
+    }
+    /* Gradient backgrounds */
+    .gradient-bg {
+      background: linear-gradient(135deg, #FFEFFF 0%, #4A90E2 100%);
+    }
+    .accent-gradient {
+      background: linear-gradient(135deg, #4A90E2 0%, #FFEFFF 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <!-- Top Navigation -->
+  <nav class="bg-[#FFEFFF] p-4 border-b-4 border-black brutal-shadow">
+    <div class="max-w-6xl mx-auto flex justify-between items-center">
+      <div class="text-3xl font-bold underline underline-offset-4 [#1E1E1E]">ENCHAT</div>
+      <div class="flex items-center gap-4">
+        <span id="userStatus" class="text-[#1E1E1E] font-semibold"></span>
+        <button onclick="logout()" class="px-4 py-2 bg-red-500 text-white  border-4 border-black brutal-shadow hover:bg-red-600 font-bold transition-all">
+          Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 space-y-4"></div>
+
+  <!-- Main Chat Container -->
+  <div class="max-w-6xl mx-auto p-4 flex gap-4 h-[calc(100vh-80px)]">
+    <!-- Contacts List -->
+    <div class="w-1/4 bg-[#FFEFFF] p-4 border-4 border-black brutal-shadow">
+      <h2 class="text-xl font-bold text-[#1E1E1E] mb-4">Contacts</h2>
+      <div class="space-y-2" id="contactsList">
+        <!-- Contacts will be inserted here -->
+      </div>
+      <button onclick="showNewChatModal()" class="w-full mt-4 px-4 py-2 bg-[#4A90E2] text-[#1A1A1A] border-4 border-black brutal-shadow hover:bg-[#33D8FF] font-bold transition-all">
+        New Chat
+      </button>
+    </div>
+
+    <!-- Chat Area -->
+    <div class="flex-1 bg-[#FFEFFF] p-4 border-4 border-black brutal-shadow flex flex-col">
+      <!-- Chat Header -->
+      <div class="border-b-4 border-black pb-4 mb-4">
+        <h2 class="text-xl font-bold text-[#1E1E1E]" id="currentChatName">Select a chat to start messaging</h2>
+      </div>
+
+      <!-- Messages Area -->
+      <div class="flex-1 overflow-y-auto messages-container" id="messagesContainer">
+        <div class="space-y-4" id="messagesList">
+          <!-- Messages will be inserted here -->
+        </div>
+      </div>
+    
+
+      <!-- Message Input -->
+      <div class="mt-4">
+        <!-- File Preview Section -->
+        <div id="filePreview" class="hidden mb-4">
+          <!-- Image Preview -->
+          <div id="imagePreview" class="hidden mb-4">
+            <img id="previewImg" class="max-h-48 border-4 border-black brutal-shadow" alt="Preview"/>
+          </div>
+          
+          <!-- File Info -->
+          <div class="p-4 border-4 border-black brutal-shadow bg-white">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span id="fileName" class="font-semibold"></span>
+                <span id="fileSize" class="text-sm text-gray-600"></span>
+              </div>
+              <button 
+                onclick="removeFile()"
+                class="px-3 py-1 bg-red-500 text-white border-2 border-black brutal-shadow hover:bg-red-600 text-sm font-bold transition-all"
+              >
+                Remove
+              </button>
+            </div>
+            
+            <!-- Upload Progress Bar -->
+            <div id="uploadProgress" class="hidden mt-3">
+              <div class="h-4 w-full border-2 border-black bg-white">
+              </div>
+              <div class="text-sm mt-1">
+                <span id="progressText">0%</</span> uploaded
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-4">
+          <input 
+            type="text" 
+            id="messageInput"
+            placeholder="Type your message..." 
+            class="flex-1 px-4 py-2 border-4 border-black bg-white brutal-shadow placeholder-gray-600 text-black focus:outline-none"
+          />
+          <label 
+            for="fileInput" 
+            class="px-4 py-2 bg-[#4A90E2] border-4 border-black brutal-shadow hover:bg-[#33D8FF] font-bold transition-all cursor-pointer text-2xl flex items-center justify-center min-w-[60px]"
+            title="Attach file"
+          >
+          🧷
+          </label>
+          <input 
+            type="file" 
+            id="fileInput" 
+            class="hidden" 
+            onchange="handleFileSelect(event)"
+          />
+          <button 
+            onclick="sendMessage()"
+            class="px-6 py-2 bg-[#4A90E2] text-[#1E1E1E] border-4 border-black brutal-shadow hover:bg-[#00CFFF] font-bold transition-all"
+          >
+            Send ➤
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Chat Modal -->
+  <div id="newChatModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+    <div class="bg-[#FFEFFF] p-8 border-4 border-black brutal-shadow max-w-md w-full mx-4">
+      <h2 class="text-2xl font-bold text-[#1E1E1E] mb-4">Start New Chat</h2>
+      <input 
+        type="text" 
+        id="newChatUsername"
+        placeholder="Enter username" 
+        class="w-full px-4 py-2 border-4 border-black bg-white brutal-shadow placeholder-gray-600 text-black focus:outline-none mb-4"
+      />
+      <div class="flex gap-4">
+        <button 
+          onclick="startNewChat()"
+          class="flex-1 py-2 bg-[#4A90E2] text-[#1A1A1A] border-4 border-black brutal-shadow hover:bg-[#33D8FF] font-bold transition-all"
+        >
+          Start Chat
+        </button>
+        <button 
+          onclick="closeNewChatModal()"
+          class="flex-1 py-2 bg-[#68D391] text-black border-4 border-black brutal-shadow hover:bg-[#84E1AC] font-bold transition-all"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Chat Confirmation Modal -->
+  <div id="deleteChatModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+    <div class="bg-[#FFEFFF] p-8 border-4 border-black brutal-shadow max-w-md w-full mx-4">
+      <h2 class="text-2xl font-bold text-[#1E1E1E] mb-4">Delete Chat</h2>
+      <p class="text-[#1E1E1E] mb-6">Are you sure you want to delete this chat? This action cannot be undone.</p>
+      <div class="flex gap-4">
+        <button 
+          id="confirmDeleteBtn"
+          class="flex-1 py-2 bg-red-500 text-white border-4 border-black brutal-shadow hover:bg-red-600 font-bold transition-all"
+        >
+          Delete Chat
+        </button>
+        <button 
+          onclick="closeDeletionModal()"
+          class="flex-1 py-2 bg-[#68D391] text-[#1A1A1A] border-4 border-black brutal-shadow hover:bg-[#84E1AC] font-bold transition-all"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let currentChat = null;
+    let selectedFile = null;
+    let ws = null;
+    let contacts = new Set();
+    let userToDelete = null;
+    
+    // Load contacts from localStorage
+    function loadContactsFromStorage() {
+      const storedContacts = localStorage.getItem('chatContacts');
+      if (storedContacts) {
+        const contactsArray = JSON.parse(storedContacts);
+        contacts = new Set(contactsArray);
+        contactsArray.forEach(contact => {
+          const user = JSON.parse(localStorage.getItem(`user_${contact}`));
+          if (user) {
+            addContact(user, false);
+          }
+        });
+      }
+    }
+
+    // Save contacts to localStorage
+    function saveContactsToStorage() {
+      localStorage.setItem('chatContacts', JSON.stringify([...contacts]));
+    }
+
+    // Save user info to localStorage
+    function saveUserInfo(user) {
+      localStorage.setItem(`user_${user.id}`, JSON.stringify(user));
+    }
+
+    function showToast(message, type = 'error') {
+      const toast = document.createElement('div');
+      toast.className = `p-4 rounded-lg border-4 border-black brutal-shadow transition-all transform translate-x-0 ${
+        type === 'error' ? 'bg-[#FF0000] text-white font-bold' : 'bg-[#4A90E2] text-white'
+      }`;
+      toast.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div class="flex-1 mr-4">${message}</div>
+          <button onclick="this.parentElement.parentElement.remove()" class="text-white hover:text-gray-200">✕</button>
+        </div>
+      `;
+      
+      document.getElementById('toastContainer').appendChild(toast);
+      
+      // Remove toast after 5 seconds
+      setTimeout(() => {
+        if (toast.parentElement) {
+          toast.remove();
+        }
+      }, 5000);
+    }
+
+    // Check if user is logged in
+    function checkAuth() {
+      const userData = localStorage.getItem('user');
+      if (!userData) {
+        window.location.href = 'login.html';
+        return;
+      }
+      currentUser = JSON.parse(userData);
+      document.getElementById('userStatus').textContent = `Logged in as: ${currentUser.username}`;
+      
+      // Load contacts before connecting to WebSocket
+      loadContactsFromStorage();
+      
+      // Restore current chat if exists
+      const savedChat = localStorage.getItem('currentChat');
+      if (savedChat) {
+        const chatUser = JSON.parse(savedChat);
+        startChat(chatUser);
+      }
+      
+      // Connect to WebSocket after authentication
+      connectWebSocket();
+    }
+
+    // Load messages from localStorage
+    function loadMessagesFromStorage(otherUserId) {
+      const key = `messages_${currentUser.id}_${otherUserId}`;
+      const storedMessages = localStorage.getItem(key);
+      if (storedMessages) {
+        return JSON.parse(storedMessages);
+      }
+      return [];
+    }
+
+    // Save messages to localStorage
+    function saveMessagesToStorage(otherUserId, messages) {
+      const key = `messages_${currentUser.id}_${otherUserId}`;
+      localStorage.setItem(key, JSON.stringify(messages));
+    }
+
+    async function loadMessages(otherUserId) {
+      try {
+        // First load cached messages
+        const cachedMessages = loadMessagesFromStorage(otherUserId);
+        const messagesList = document.getElementById('messagesList');
+        messagesList.innerHTML = '';
+        
+        // Display cached messages first for instant loading
+        cachedMessages.forEach(message => {
+          displayMessage(message);
+        });
+
+        // Then fetch from server
+        const response = await fetch(`http://localhost:5050/messages?user_id=${currentUser.id}&other_id=${otherUserId}`);
+        if (!response.ok) throw new Error('Failed to load messages');
+        
+        const data = await response.json();
+        messagesList.innerHTML = ''; // Clear previous messages
+        
+        // Update cache with server messages
+        saveMessagesToStorage(otherUserId, data.messages);
+        
+        // Display messages from server
+        data.messages.forEach(message => {
+          displayMessage(message);
+        });
+
+        // Scroll to bottom
+        messagesList.scrollTop = messagesList.scrollHeight;
+      } catch (error) {
+        showToast('Failed to load messages: ' + error.message);
+      }
+    }
+
+    function displayMessage(message) {
+      const messagesList = document.getElementById('messagesList');
+      const messagesContainer = document.getElementById('messagesContainer');
+      const isMyMessage = message.from_id === currentUser.id;
+      
+      // Store current scroll position
+      const isAtBottom = messagesContainer.scrollHeight - messagesContainer.scrollTop <= messagesContainer.clientHeight + 100;
+      const currentScroll = messagesContainer.scrollTop;
+      
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message p-3 rounded-lg mb-2 ${isMyMessage ? 'ml-auto sent-message' : 'mr-auto received-message'}`;
+      
+      let content = `<div class="text-sm">${message.content}</div>`;
+      if (message.file_url) {
+        const fullUrl = `http://localhost:5050${message.file_url}`;
+        if (message.file_url.match(/\.(jpg|jpeg|png|gif)$/i)) {
+          content += `<img src="${fullUrl}" class="mt-2 max-w-xs rounded" />`;
+        } else {
+          content += `<a href="${fullUrl}" class="text-blue-300 underline mt-2 block" target="_blank">Download File</a>`;
+        }
+      }
+      
+      // Add timestamp
+      const timestamp = new Date(message.created_at).toLocaleTimeString();
+      content += `<div class="message-time text-xs opacity-75">${timestamp}</div>`;
+      
+      messageDiv.innerHTML = content;
+      messagesList.appendChild(messageDiv);
+
+      // Only scroll to bottom if it's my message or we were already at the bottom
+      if (isMyMessage || isAtBottom) {
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      } else {
+        messagesContainer.scrollTop = currentScroll;
+      }
+
+      // If this message belongs to the current chat, update storage
+      if (currentChat && (message.from_id === currentChat.id || message.to_id === currentChat.id)) {
+        const messages = loadMessagesFromStorage(currentChat.id);
+        messages.push(message);
+        saveMessagesToStorage(currentChat.id, messages);
+      }
+    }
+
+    function connectWebSocket() {
+      ws = new WebSocket(`ws://localhost:5050/ws?user_id=${currentUser.id}`);
+      
+      ws.onopen = () => {
+        console.log('Connected to chat server');
+      };
+      
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === 'message') {
+          const message = data.content;
+          displayMessage(message);
+          
+          // If this is a new contact, add them to the contacts list
+          if (!contacts.has(message.from_id)) {
+            loadUserInfo(message.from_id);
+          }
+        }
+      };
+      
+      ws.onclose = () => {
+        console.log('Disconnected from chat server');
+        // Try to reconnect after 5 seconds
+        setTimeout(connectWebSocket, 5000);
+      };
+    }
+
+    async function loadUserInfo(userId) {
+      try {
+        const response = await fetch(`http://localhost:5050/users/search?id=${userId}`);
+        if (!response.ok) throw new Error('Failed to fetch user info');
+        
+        const data = await response.json();
+        if (data.users && data.users.length > 0) {
+          const user = data.users[0];
+          addContact(user);
+          contacts.add(user.id);
+        }
+      } catch (error) {
+        console.error('Failed to load user info:', error);
+      }
+    }
+
+    function addContact(user, shouldSave = true) {
+      const contactsList = document.getElementById('contactsList');
+      
+      // Check if contact already exists
+      const existingContact = contactsList.querySelector(`[data-user-id="${user.id}"]`);
+      if (existingContact) {
+        return; // Don't add if contact already exists
+      }
+
+      const contactDiv = document.createElement('div');
+      contactDiv.className = 'p-3 bg-white border-4 border-black brutal-shadow hover:bg-gray-50 cursor-pointer flex justify-between items-center';
+      contactDiv.setAttribute('data-user-id', user.id);
+      
+      // Store the user object as a data attribute (sanitized)
+      const safeUser = {
+        id: user.id,
+        username: user.username
+      };
+      contactDiv.setAttribute('data-user', JSON.stringify(safeUser));
+      
+      contactDiv.innerHTML = `
+        <div class="font-bold cursor-pointer flex-grow">${user.username}</div>
+        <button 
+          class="px-2 py-1 bg-[#FF0000] text-white border-2 border-black brutal-shadow hover:bg-[#FF6666] text-sm font-bold transition-all ml-2"
+          title="Delete chat"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
+               viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
+                     01-1.995-1.858L5 7m5 4v6m4-6v6M1 7h22M10 3h4a1 1 0 
+                     011 1v1H9V4a1 1 0 011-1z" />
+          </svg>
+        </button>
+      `;
+
+      // Add click handler to the entire contact div for chat selection
+      contactDiv.addEventListener('click', (e) => {
+        // Don't trigger chat if clicking delete button
+        if (e.target.closest('button')) {
+          e.stopPropagation();
+          showDeletionModal(e, user.id);
+          return;
+        }
+        startChat(safeUser);
+      });
+
+      contactsList.appendChild(contactDiv);
+
+      // Save contact information if needed
+      if (shouldSave) {
+        contacts.add(user.id);
+        saveContactsToStorage();
+        saveUserInfo(user);
+      }
+    }
+
+    async function deleteChat() {
+      if (!userToDelete) return;
+
+      try {
+        // Remove from contacts list
+        const contactDiv = document.querySelector(`[data-user-id="${userToDelete}"]`);
+        if (contactDiv) {
+          contactDiv.remove();
+          
+          // Remove from contacts Set and localStorage
+          contacts.delete(userToDelete);
+          saveContactsToStorage();
+          localStorage.removeItem(`user_${userToDelete}`);
+
+          // If this was the current chat, clear the chat area
+          if (currentChat && currentChat.id === userToDelete) {
+            currentChat = null;
+            document.getElementById('currentChatName').textContent = 'Select a chat to start messaging';
+            document.getElementById('messagesList').innerHTML = '';
+          }
+
+          showToast('Chat deleted successfully', 'success');
+        }
+        closeDeletionModal();
+      } catch (error) {
+        showToast('Failed to delete chat: ' + error.message);
+        closeDeletionModal();
+      }
+    }
+
+    async function startNewChat() {
+      const username = document.getElementById('newChatUsername').value.trim();
+      if (!username) {
+        showToast('Please enter a username');
+        return;
+      }
+      
+      try {
+        // Use exact match query parameter and search by complete username
+        const response = await fetch(`http://localhost:5050/users/search?username=${encodeURIComponent(username)}&exact=true`);
+        if (!response.ok) throw new Error('User not found');
+        
+        const data = await response.json();
+        // Verify exact username match (case-sensitive)
+        const exactMatch = data.users?.find(user => user.username === username);
+        if (!exactMatch) {
+          showToast('User not found. Please enter the exact username.');
+          return;
+        }
+
+        if (exactMatch.id === currentUser.id) {
+          showToast("You can't chat with yourself!");
+          return;
+        }
+
+        // Check if user is already in contacts
+        if (contacts.has(exactMatch.id)) {
+          showToast('User is already in your contacts');
+          return;
+        }
+
+        addContact(exactMatch);
+        contacts.add(exactMatch.id);
+        startChat(exactMatch);
+        closeNewChatModal();
+        showToast('Chat started successfully', 'success');
+      } catch (error) {
+        showToast('Failed to start chat: ' + error.message);
+      }
+    }
+
+    function startChat(user) {
+      currentChat = user;
+      // Store current chat in localStorage
+      localStorage.setItem('currentChat', JSON.stringify(user));
+      document.getElementById('currentChatName').textContent = `Chat with ${user.username}`;
+      
+      // Load chat history
+      loadMessages(user.id);
+    }
+
+    function logout() {
+      localStorage.removeItem('user');
+      window.location.href = 'login.html';
+    }
+
+    function showNewChatModal() {
+      document.getElementById('newChatModal').classList.remove('hidden');
+    }
+
+    function closeNewChatModal() {
+      document.getElementById('newChatModal').classList.add('hidden');
+      document.getElementById('newChatUsername').value = '';
+    }
+
+    function showDeletionModal(event, userId) {
+      event.stopPropagation(); // Prevent chat from opening when clicking delete
+      userToDelete = userId;
+      document.getElementById('deleteChatModal').classList.remove('hidden');
+    }
+
+    function closeDeletionModal() {
+      document.getElementById('deleteChatModal').classList.add('hidden');
+      userToDelete = null;
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      selectedFile = file;
+      const previewDiv = document.getElementById('filePreview');
+      const imagePreview = document.getElementById('imagePreview');
+      const previewImg = document.getElementById('previewImg');
+      const fileName = document.getElementById('fileName');
+      const fileSize = document.getElementById('fileSize');
+
+      fileName.textContent = file.name;
+      fileSize.textContent = formatFileSize(file.size);
+      
+      // Show image preview if file is an image
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          previewImg.src = e.target.result;
+          imagePreview.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      } else {
+        imagePreview.classList.add('hidden');
+      }
+
+      previewDiv.classList.remove('hidden');
+    }
+
+    function removeFile() {
+      selectedFile = null;
+      document.getElementById('fileInput').value = '';
+      document.getElementById('filePreview').classList.add('hidden');
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      else if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      else if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
+      return (bytes / 1073741824).toFixed(1) + ' GB';
+    }
+
+    function updateUploadProgress(progress) {
+      const progressBar = document.getElementById('progressBar');
+      const progressText = document.getElementById('progressText');
+      const uploadProgress = document.getElementById('uploadProgress');
+      
+      uploadProgress.classList.remove('hidden');
+      progressBar.style.width = `${progress}%`;
+      progressText.textContent = `${progress}%`;
+      
+      if (progress >= 100) {
+        setTimeout(() => {
+          uploadProgress.classList.add('hidden');
+        }, 1000);
+      }
+    }
+
+    async function uploadFile(file) {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      try {
+        const xhr = new XMLHttpRequest();
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) {
+            const progress = Math.round((event.loaded / event.total) * 100);
+            updateUploadProgress(progress);
+          }
+        };
+        
+        return new Promise((resolve, reject) => {
+          xhr.onload = () => {
+            if (xhr.status === 200) {
+              resolve(JSON.parse(xhr.response));
+            } else {
+              reject(new Error('Upload failed'));
+            }
+          };
+          xhr.onerror = () => reject(new Error('Upload failed'));
+          xhr.open('POST', `http://localhost:5050/upload?user_id=${currentUser.id}`);
+          xhr.send(formData);
+        });
+      } catch (error) {
+        showToast('Failed to upload file: ' + error.message);
+        throw error;
+      }
+    }
+
+    async function sendMessage() {
+      const messageInput = document.getElementById('messageInput');
+      const message = messageInput.value.trim();
+      
+      if (!currentChat) {
+        showToast('Please select a contact to chat with');
+        return;
+      }
+
+      // Don't send if both message and file are empty
+      if (!message && !selectedFile) {
+        showToast('Please enter a message or select a file');
+        return;
+      }
+
+      try {
+        let fileUrl = null;
+        if (selectedFile) {
+          document.getElementById('uploadProgress').classList.remove('hidden');
+          const uploadResult = await uploadFile(selectedFile);
+          fileUrl = uploadResult.url;
+        }
+
+        // Don't send empty message without file
+        if (!message && !fileUrl) {
+          return;
+        }
+
+        const messageObj = {
+          from_id: currentUser.id,
+          to_id: currentChat.id,
+          content: message,
+          file_url: fileUrl,
+          created_at: new Date().toISOString()
+        };
+
+        // Send message through WebSocket
+        ws.send(JSON.stringify({
+          type: 'message',
+          content: {
+            to_id: currentChat.id,
+            content: message,
+            file_url: fileUrl
+          }
+        }));
+
+        // Display and store message immediately
+        displayMessage(messageObj);
+
+        messageInput.value = '';
+        if (selectedFile) {
+          removeFile();
+        }
+      } catch (error) {
+        showToast('Failed to send message: ' + error.message);
+      }
+    }
+
+    // Add event listener for Enter key
+    document.getElementById('messageInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault(); // Prevent default to avoid newline
+        sendMessage();
+      }
+    });
+    
+    // Add event listener for delete confirmation
+    document.getElementById('confirmDeleteBtn').addEventListener('click', deleteChat);
+
+    // Initialize the chat interface
+    checkAuth();
+    
+
+  </script>
+</body>
+</html>

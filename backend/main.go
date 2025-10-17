@@ -21,6 +21,20 @@ import (
 )
 
 var db *gorm.DB
+r := gin.Default()
+
+// Serve static files
+r.Static("/", "./frontend")
+
+// API routes
+api := r.Group("/api")
+{
+    api.GET("/users", getUsers)
+    api.POST("/messages", postMessage)
+    // ...
+}
+
+r.Run("0.0.0.0:" + os.Getenv("PORT"))
 
 // User represents the user model
 type User struct {
